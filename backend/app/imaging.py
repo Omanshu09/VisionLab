@@ -52,7 +52,7 @@ def encode_preview(image: Image.Image) -> str:
 
 
 def encode_mask(mask: np.ndarray, width: int, height: int, bbox: tuple[int, int, int, int] | None = None) -> str:
-    image = Image.fromarray(mask.astype(np.uint8) * 255, mode="L")
+    image = Image.fromarray(mask.astype(np.uint8), mode="L")
     if image.size != (width, height):
         image = image.resize((width, height), Image.Resampling.NEAREST)
     if bbox is not None:
@@ -61,7 +61,8 @@ def encode_mask(mask: np.ndarray, width: int, height: int, bbox: tuple[int, int,
         image.paste(0, (0, bottom, width, height))
         image.paste(0, (0, top, left, bottom))
         image.paste(0, (right, top, width, bottom))
-    image = image.convert("1")
+    image = image.convert("P")
+    image.putpalette([0, 0, 0, 255, 255, 255])
     buffer = io.BytesIO()
-    image.save(buffer, format="PNG", optimize=True)
+    image.save(buffer, format="PNG", optimize=True, bits=1, transparency=0)
     return base64.b64encode(buffer.getvalue()).decode("ascii")
