@@ -48,10 +48,11 @@ def test_pretrained_coco_model_segments_official_sample():
                 assert 0 < box["height"] <= payload["image"]["height"]
                 mask = Image.open(io.BytesIO(base64.b64decode(item["mask"])))
                 assert mask.format == "PNG"
-                assert mask.mode == "1"
+                assert "transparency" in mask.info
                 assert mask.size == (payload["image"]["width"], payload["image"]["height"])
-                assert mask.getbbox()
-                left, top, right, bottom = mask.getbbox()
+                alpha = mask.convert("RGBA").getchannel("A")
+                assert alpha.getbbox()
+                left, top, right, bottom = alpha.getbbox()
                 assert left >= box["x"]
                 assert top >= box["y"]
                 assert right <= box["x"] + box["width"]
