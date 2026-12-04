@@ -1,3 +1,4 @@
+import base64
 import io
 
 import numpy as np
@@ -29,7 +30,18 @@ def test_images_over_the_pixel_limit_are_rejected_clearly():
 
 def test_mask_is_a_transparent_png():
     encoded = encode_mask(np.array([[0, 1], [1, 0]], dtype=bool), 2, 2)
-    image = Image.open(io.BytesIO(__import__("base64").b64decode(encoded)))
+    image = Image.open(io.BytesIO(base64.b64decode(encoded)))
     assert image.format == "PNG"
-    assert image.mode == "1"
     assert image.size == (2, 2)
+    assert "transparency" in image.info
+    alpha = np.asarray(image.convert("RGBA"))[..., 3]
+    assert alpha.tolist() == [[0, 255], [255, 0]]
+
+
+def test_mask_is_cropped_to_its_box_and_resized():
+    mask = np.ones((2, 2), dtype=bool)
+    encoded = encode_mask(mask, 8, 8, (2, 2, 6, 6))
+    alpha = np.asarray(Image.open(io.BytesIO(base64.b64decode(encoded))).convert("RGBA"))[..., 3]
+    assert alpha.shape == (8, 8)
+    assert alpha[2:6, 2:6].min() == 255
+    assert alpha.sum() == 255 * 16
